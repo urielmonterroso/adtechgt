@@ -84,8 +84,16 @@ export function Footer() {
 
       {/* Línea inferior */}
       <div className="border-t border-zinc-900">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
           <p>© 2026 adtechgt. Todos los derechos reservados.</p>
+
+          <p className="text-xs font-medium text-zinc-400">
+            Powered By:{" "}
+            <span className="font-bold tracking-tight text-white">
+              Everest Systems
+            </span>
+          </p>
+
           <Link
             href="/admin"
             className="inline-flex items-center gap-1.5 text-zinc-500 transition-colors hover:text-zinc-300"
