@@ -40,6 +40,14 @@ type SortOption =
   | "newest"
   | "name-asc";
 
+const SORT_LABELS: Record<SortOption, string> = {
+  featured: "Destacados",
+  "price-asc": "Precio: menor a mayor",
+  "price-desc": "Precio: mayor a menor",
+  newest: "Más recientes",
+  "name-asc": "Nombre (A–Z)",
+};
+
 interface CatalogSectionProps {
   products: Product[];
 }
@@ -402,8 +410,10 @@ export function CatalogSection({ products }: CatalogSectionProps) {
             value={sortBy}
             onValueChange={(value) => setSortBy(value as SortOption)}
           >
-            <SelectTrigger className="w-[190px] bg-white">
-              <SelectValue placeholder="Ordenar por" />
+            <SelectTrigger className="w-[210px] bg-white">
+              <SelectValue placeholder="Ordenar por">
+                {SORT_LABELS[sortBy]}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="featured">Destacados</SelectItem>
@@ -548,7 +558,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
         </aside>
 
         {/* Grid de productos */}
-        <div className="lg:col-span-9">
+        <div className="min-w-0 lg:col-span-9">
           {filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-16 text-center">
               <PackageSearch className="h-10 w-10 text-zinc-400" />

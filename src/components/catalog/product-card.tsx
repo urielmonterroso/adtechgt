@@ -25,7 +25,7 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* Imagen y Badges */}
       <Link
         href={`/producto/${product.slug}`}
-        className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100"
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-zinc-100"
       >
         <Image
           src={product.image_url}
