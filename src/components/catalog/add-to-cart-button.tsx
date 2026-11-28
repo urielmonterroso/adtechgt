@@ -3,6 +3,7 @@
 import { ShoppingBag, Ban } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useCartStore } from "@/store/cart-store";
 import type { Product } from "@/types/database";
 
 interface AddToCartButtonProps {
@@ -16,12 +17,28 @@ export function AddToCartButton({
   size = "default",
   className = "",
 }: AddToCartButtonProps) {
+  const addItem = useCartStore((state) => state.addItem);
+  const openCart = useCartStore((state) => state.openCart);
+  const existingItem = useCartStore((state) =>
+    state.items.find((item) => item.product.id === product.id)
+  );
+
   const isAvailable = product.in_stock && product.stock > 0;
 
   const handleAdd = () => {
     if (!isAvailable) return;
-    // En la Etapa 4 reemplazaremos esto por addItem(product) de Zustand
-    toast.info(`"${product.name}" listo para el carrito (se activa en Etapa 4)`);
+
+    if (existingItem && existingItem.quantity >= product.stock) {
+      toast.warning(
+        `Ya tienes el máximo disponible (${product.stock}) en tu carrito.`
+      );
+      openCart();
+      return;
+    }
+
+    addItem(product, 1);
+    toast.success(`Agregado: ${product.name}`);
+    openCart();
   };
 
   if (!isAvailable) {
