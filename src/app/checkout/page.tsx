@@ -3,6 +3,7 @@
 import { useEffect, useState, FormEvent, ChangeEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -22,18 +23,20 @@ import {
   uploadPaymentReceipt,
   validateReceiptFile,
 } from "@/lib/supabase/upload-receipt";
+import { createOrder } from "@/app/actions/create-order";
 import { formatGTQ } from "@/lib/format";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const items = useCartStore((state) => state.items);
+  const clearCart = useCartStore((state) => state.clearCart);
 
   // Campos del cliente
   const [customerName, setCustomerName] = useState("");
@@ -47,15 +50,14 @@ export default function CheckoutPage() {
   const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Estado de envío
+  // Estado de envío y redirección
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [uploadedTestUrl, setUploadedTestUrl] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Limpia la URL temporal de vista previa al cambiar o desmontar
   useEffect(() => {
     return () => {
       if (receiptPreview) {
@@ -118,40 +120,57 @@ export default function CheckoutPage() {
     }
 
     setIsSubmitting(true);
-    setUploadedTestUrl(null);
 
     try {
       let receiptUrl: string | null = null;
 
       if (receiptFile) {
         receiptUrl = await uploadPaymentReceipt(receiptFile);
-        setUploadedTestUrl(receiptUrl);
       }
 
-      // En la Etapa 5 conectaremos aquí el Server Action (guardar en orders + correo Resend)
-      toast.success(
-        receiptUrl
-          ? "Boleta subida a Supabase con éxito. Lista para conectar el envío de orden en Etapa 5."
-          : "Datos validados. Lista para conectar el envío de orden en Etapa 5."
-      );
+      const result = await createOrder({
+        customerName,
+        customerEmail,
+        customerPhone,
+        shippingAddress,
+        shippingNotes,
+        receiptUrl,
+        items: items.map((item) => ({
+          productId: item.product.id,
+          quantity: item.quantity,
+        })),
+      });
+
+      if (!result.success || !result.orderCode) {
+        throw new Error(result.error ?? "No se pudo completar tu orden.");
+      }
+
+      setIsRedirecting(true);
+      clearCart();
+      toast.success(`¡Orden ${result.orderCode} registrada con éxito!`);
+      router.push(`/orden/${result.orderCode}`);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Ocurrió un error inesperado.";
       toast.error(message);
-    } finally {
       setIsSubmitting(false);
     }
   };
 
-  if (!mounted) {
+  if (!mounted || isRedirecting) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="h-96 animate-pulse rounded-2xl bg-zinc-100" />
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-28 text-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <p className="mt-4 text-sm font-medium text-zinc-600">
+          {isRedirecting
+            ? "Confirmando tu orden y preparando el resumen..."
+            : "Cargando checkout..."}
+        </p>
       </div>
     );
   }
 
-  if (items.length === 0) {
+if (items.length === 0) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center justify-center px-4 py-24 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 text-zinc-500">
@@ -164,14 +183,11 @@ export default function CheckoutPage() {
           Agrega al menos un producto al carrito para continuar al checkout.
         </p>
         <Link
-        href="/#catalogo"
-        className={cn(
-            buttonVariants(),
-            "mt-6 rounded-full bg-zinc-950 text-white"
-        )}
+          href="/#catalogo"
+          className="mt-6 inline-flex h-10 items-center justify-center rounded-full bg-zinc-950 px-6 text-sm font-medium text-white transition-colors hover:bg-blue-600"
         >
-        <ArrowLeft className="mr-2 h-4 w-4" />
-        Ir al catálogo
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Ir al catálogo
         </Link>
       </div>
     );
@@ -419,20 +435,6 @@ export default function CheckoutPage() {
                   </Button>
                 </div>
               )}
-
-              {uploadedTestUrl && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                  Boleta verificada en Supabase Storage:{" "}
-                  <a
-                    href={uploadedTestUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline"
-                  >
-                    Ver archivo subido
-                  </a>
-                </div>
-              )}
             </div>
           </section>
         </div>
@@ -501,7 +503,7 @@ export default function CheckoutPage() {
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Procesando orden...
+                  Confirmando orden...
                 </>
               ) : (
                 "Confirmar orden"
